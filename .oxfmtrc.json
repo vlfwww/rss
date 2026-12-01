@@ -1,0 +1,8 @@
+{
+  "singleQuote": true,
+  "semi": true,
+  "tabWidth": 2,
+  "trailingComma": "all",
+  "printWidth": 100,
+  "ignorePatterns": [".next", "out", "next-env.d.ts", "dist", "coverage", "node_modules", "scripts"]
+}
