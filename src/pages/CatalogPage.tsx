@@ -10,6 +10,40 @@ type CatalogQuery = {
   key: string;
 };
 
+function CharacterCardImage({ character }: { character: Character }) {
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  if (!character.image || hasError) {
+    return (
+      <div className="character-placeholder" aria-hidden="true">
+        {character.name.slice(0, 1).toUpperCase()}
+      </div>
+    );
+  }
+
+  return (
+    <span className="character-image-frame">
+      {!hasLoaded && (
+        <output
+          className="image-loading-indicator"
+          aria-label={`Loading image for ${character.name}`}
+          aria-live="polite"
+        >
+          <span className="image-spinner" aria-hidden="true" />
+        </output>
+      )}
+      <img
+        src={character.image}
+        alt=""
+        className="character-image"
+        onLoad={() => setHasLoaded(true)}
+        onError={() => setHasError(true)}
+      />
+    </span>
+  );
+}
+
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = getPageNumber(searchParams);
@@ -203,13 +237,7 @@ export function CatalogPage() {
                   aria-label={`View ${character.name}`}
                   className="character-card-link"
                 >
-                  {character.image ? (
-                    <img src={character.image} alt="" className="character-image" />
-                  ) : (
-                    <div className="character-placeholder" aria-hidden="true">
-                      {character.name.slice(0, 1).toUpperCase()}
-                    </div>
-                  )}
+                  <CharacterCardImage character={character} />
                   <div className="character-card-content">
                     <span className="character-name">{character.name}</span>
                     <span className="character-meta">{character.species}</span>

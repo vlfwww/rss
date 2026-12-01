@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { CatalogPage } from './CatalogPage';
 
-function catalogResponse(name = 'Rick') {
+function catalogResponse(name = 'Rick', image = '') {
   return new Response(
     JSON.stringify({
       info: { pages: 3 },
@@ -13,7 +13,7 @@ function catalogResponse(name = 'Rick') {
           name,
           status: 'Alive',
           species: 'Human',
-          image: '',
+          image,
           location: { name: 'Earth' },
         },
       ],
@@ -95,6 +95,45 @@ it('opens character details when the image is clicked', async () => {
   await user.click(await screen.findByAltText(''));
 
   expect(screen.getByTestId('location')).toHaveTextContent('/characters/42?page=2&search=rick');
+});
+
+it('shows a loading indicator until a catalog image loads', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(catalogResponse('Rick', '/rick.png'))),
+  );
+  const { getByAltText } = render(
+    <MemoryRouter initialEntries={['/characters?page=1']}>
+      <CatalogPage />
+    </MemoryRouter>,
+  );
+
+  const image = await screen.findByAltText('');
+  expect(screen.getByRole('status', { name: 'Loading image for Rick' })).toBeInTheDocument();
+
+  fireEvent.load(image);
+
+  expect(screen.queryByRole('status', { name: 'Loading image for Rick' })).not.toBeInTheDocument();
+  expect(getByAltText('')).toBeInTheDocument();
+});
+
+it('replaces a failed catalog image with a character placeholder', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(catalogResponse('Rick', '/rick.png'))),
+  );
+  render(
+    <MemoryRouter initialEntries={['/characters?page=1']}>
+      <CatalogPage />
+    </MemoryRouter>,
+  );
+
+  const image = await screen.findByAltText('');
+  fireEvent.error(image);
+
+  expect(screen.queryByRole('status', { name: 'Loading image for Rick' })).not.toBeInTheDocument();
+  expect(screen.queryByAltText('')).not.toBeInTheDocument();
+  expect(screen.getByText('R', { selector: '.character-placeholder' })).toBeInTheDocument();
 });
 
 it('changes search and resets pagination', async () => {

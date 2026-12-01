@@ -197,6 +197,37 @@ p {
   height: 190px;
 }
 
+.character-image-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 190px;
+}
+
+.image-loading-indicator {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #eaf1fb;
+}
+
+.image-spinner {
+  width: 34px;
+  height: 34px;
+  border: 4px solid #cbd9ee;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: image-spin 800ms linear infinite;
+}
+
+@keyframes image-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .character-placeholder,
 .detail-placeholder {
   display: grid;
@@ -548,5 +579,11 @@ p {
 
   .pagination {
     flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-spinner {
+    animation: none;
   }
 }

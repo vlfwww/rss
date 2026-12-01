@@ -95,3 +95,11 @@
 - **Decision & justification:** Option C — "Во время повторного запроса пользователю важен понятный индикатор загрузки и сохранение уже загруженного списка на экране, чтобы интерфейс не «прыгал» и не терялся контекст. Если повтор снова завершится ошибкой, важно оставить этот список и пагинацию доступными, вывести ясное сообщение об ошибке и сохранить кнопку ручного повтора."
 - **Concepts explained:** Automatic retry policy is separate from whether previously loaded data remains visible during a manual retry.
 - **TODO:** None.
+
+## 2026-12-01 — Catalog image loading feedback
+
+- **Did:** Added an accessible loading spinner for catalog card images and replaced failed image requests with the existing character placeholder; added tests for successful and failed image loads.
+- **Options considered:** Show a loading indicator and fallback without retries; retry failed image requests a limited number of times; or offer a manual retry control. Compared clarity, network load, and recovery behavior. Reading: docs/TASK.md, Feature 3; React event handling and MDN `<img>` `load`/`error` and `loading` documentation.
+- **Decision & justification:** Loading indicator plus fallback without retries — "понятность состояния для пользователя и отсутствие лишней сетевой нагрузки: карточка должна сразу показывать, грузится ли картинка или уже заменилась заглушкой, не создавая фоновых повторных запросов и не перегружая интерфейс элементами управления".
+- **Concepts explained:** Image load and error events let the UI distinguish a pending image from one that cannot be displayed.
+- **TODO:** None.
