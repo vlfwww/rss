@@ -1,1 +1,49 @@
 # Decision log — Character Catalog (Task 2)
+
+## 2026-12-01 — Router choice
+
+- **Did:** Started the task and established the routing work sequence.
+- **Options considered:** React Router vs TanStack Router; weighed setup speed, nested layout support, URL parameter APIs, testability, and integration complexity. Reading: docs/router.md, Getting Started and API Reference sections.
+- **Decision & justification:** React Router — "потому что он быстрее внедряется и проще тестируется в Vitest и RTL при тех же сценариях <Outlet/> и URL-параметров, оставляя больше времени на написание E2E-тестов и соблюдение порога покрытия".
+- **Concepts explained:** Routing choice affects layout, navigation, URL state, and test setup but is separate from the feature implementation.
+- **TODO:** Decide between React Router declarative and data mode before adding implementation dependencies or route code.
+
+## 2026-12-01 — React Router mode
+
+- **Did:** Selected the mode for the chosen React Router stack and kept implementation unchanged.
+- **Options considered:** Declarative mode with BrowserRouter and route components vs data mode with createBrowserRouter, RouterProvider, loaders, and actions; weighed loader/actions overhead, nested Outlet support, error/loading handling, and MemoryRouter testability. Reading: docs/router.md, declarative and data-router API sections.
+- **Decision & justification:** Declarative mode — "он не требует лишних loader/action и RouterProvider для простого SPA-каталога, сохраняет прозрачную вложенность через <Outlet/> и упрощает модульные тесты через <MemoryRouter>".
+- **Concepts explained:** BrowserRouter is suitable for declarative route configuration; loaders/actions are optional data-mode facilities rather than requirements for this task.
+- **TODO:** Choose the URL schema and testing strategy before implementing routes or components.
+
+## 2026-12-01 — URL schema
+
+- **Did:** Selected the URL convention and did not change application features yet.
+- **Options considered:** List/detail split with path and query parameters (`/characters/:id?search=rick&page=2`) vs all query parameters (`/characters?page=2&search=rick&details=5`) vs page and id in path (`/:page/:id?search=rick`); weighed URL readability, nested routing support, state preservation, and test reproducibility. Reading: docs/router.md, URL values, useSearchParams, and useParams sections.
+- **Decision & justification:** `/characters/:id?search=rick&page=2` — "она разделяет выбранную сущность и состояние фильтрации списка (search и page в query-параметрах), благодаря чему панель деталей открывается и закрывается без потери страницы и поиска, а любое состояние экрана легко воспроизводится в тестах через один URL".
+- **Concepts explained:** Path parameters identify the selected character; search parameters represent independent catalog state for search and pagination.
+- **TODO:** Add React Router dependency and implement the smallest route/layout slice without API fetching.
+
+## 2026-12-01 — Routing layout slice
+
+- **Did:** Added the shared application layout and the initial declarative route structure for the catalog, nested detail, About, and unknown routes.
+- **Options considered:** Kept route components in App.tsx and BrowserRouter at the entry point so production routing is explicit while unit tests can use MemoryRouter. Deferred API fetching and catalog UI until their own implementation decisions are reached.
+- **Decision & justification:** This slice uses React Router declarative mode, `/characters` with an optional nested `:id` detail route, query parameters for `search` and `page`, and an `Outlet` for shared layout/content composition.
+- **Concepts explained:** BrowserRouter owns browser history in the running app, while MemoryRouter provides isolated routing history in RTL tests; nested routes and `Outlet` keep the layout shared.
+- **TODO:** Replace route placeholders with catalog data, pagination, search, detail loading, and complete tests.
+
+## 2026-12-01 — Catalog data approach
+
+- **Did:** Added native fetch-based server state as the catalog implementation approach and started replacing placeholders.
+- **Options considered:** Native fetch/useEffect/useState vs React Query; weighed extra providers and dependencies, caching behavior, URL-synchronized state, setup complexity, and Vitest fetch mocking. Reading: project Hooks guidance and React Query was considered only as an optional library path.
+- **Decision & justification:** Native fetch + useEffect/useState — "так как он не требует лишних зависимостей и провайдеров для простой загрузки данных по URL-параметрам и легко тестируется в Vitest через моки fetch".
+- **Concepts explained:** Server data is owned by the catalog/detail components; URL parameters remain the source of truth for page and search.
+- **TODO:** Implement typed fetch functions, loading/error states, pagination, search reset behavior, and detail loading.
+
+## 2026-12-01 — E2E scope
+
+- **Did:** Fixed the Playwright structure and mandatory browser journeys before replacing the smoke spec.
+- **Options considered:** One combined spec vs separate spec files for catalog/detail/search/404; weighed isolation, diagnostic clarity, setup reuse, and suite organization. Reading: docs/README.md and Playwright intro.
+- **Decision & justification:** Separate spec files — "отдельные spec-файлы изолируют тесты, упрощают поиск причин падений и закрывают все обязательные E2E-пути: пагинацию, открытие/закрытие деталей, поиск со сбросом страницы на 1 и 404".
+- **Concepts explained:** E2E tests should assert user-visible URLs and controls; API routes can be mocked to keep journeys deterministic against the built app.
+- **TODO:** Replace the example spec with four journey-specific specs and run them headlessly.
