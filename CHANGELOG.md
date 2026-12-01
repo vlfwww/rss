@@ -47,3 +47,11 @@
 - **Decision & justification:** Separate spec files — "отдельные spec-файлы изолируют тесты, упрощают поиск причин падений и закрывают все обязательные E2E-пути: пагинацию, открытие/закрытие деталей, поиск со сбросом страницы на 1 и 404".
 - **Concepts explained:** E2E tests should assert user-visible URLs and controls; API routes can be mocked to keep journeys deterministic against the built app.
 - **TODO:** Replace the example spec with four journey-specific specs and run them headlessly.
+
+## 2026-12-01 — Module structure
+
+- **Did:** Split route screens into `pages/`, the shared layout into `components/`, and reusable API/URL logic into `shared/`; each module has a same-name test file beside it, while `App.test.tsx` covers route integration.
+- **Options considered:** A minimal route-level split vs smaller UI components, and `utils/`, `lib/`, or `shared/` for reusable code; weighed clarity, likely reuse, and keeping modules proportionate to the task. Reading: docs/README.md, Nested layout / Outlet; docs/router.md, Navigation and Outlet.
+- **Decision & justification:** Minimal route-level split with `shared/` — "сделать код читаемым, удобно переиспользовать общие части (вроде разбора URL-параметров, запросов к API и UI-элементов) и держать размер модулей соразмерным задаче".
+- **Concepts explained:** App-level tests verify route matching and URL transitions; page tests verify screen-specific behavior. `MemoryRouter` provides in-memory routing history to components under test.
+- **TODO:** No remaining structural work; `pnpm lint` still reports the existing max-lines warnings in `App.test.tsx` and `CatalogPage.tsx`.
