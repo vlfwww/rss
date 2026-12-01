@@ -1,8 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useSearchParams } from 'react-router-dom';
 import { fetchCharacters } from '../shared/characterApi';
 import { getPageNumber } from '../shared/url';
 import type { Character } from '../types/character';
+
+type CatalogQuery = {
+  page: number;
+  search: string;
+  key: string;
+};
 
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -11,9 +17,39 @@ export function CatalogPage() {
   const [characters, setCharacters] = useState<Character[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [loadedKey, setLoadedKey] = useState('');
+  const [dataKey, setDataKey] = useState('');
   const [error, setError] = useState('');
+  const [errorKey, setErrorKey] = useState('');
+  const [failedRequest, setFailedRequest] = useState<CatalogQuery | null>(null);
+  const [retryTarget, setRetryTarget] = useState<CatalogQuery | null>(null);
+  const completedRetryKey = useRef('');
+  const lastSuccessfulQuery = useRef<CatalogQuery | null>(null);
   const requestKey = `${page}|${search}`;
-  const isLoading = loadedKey !== requestKey;
+  const activePage = retryTarget?.page ?? page;
+  const activeSearch = retryTarget?.search ?? search;
+  const activeKey = retryTarget?.key ?? requestKey;
+  const isLoading = loadedKey !== requestKey && dataKey !== requestKey;
+  const hasCurrentData = dataKey === requestKey;
+  const hasVisibleError = Boolean(error) && (Boolean(failedRequest) || errorKey === requestKey);
+
+  const setCatalogQuery = useCallback(
+    (query: CatalogQuery, replace = false) => {
+      setSearchParams(
+        (currentParams) => {
+          const nextParams = new URLSearchParams(currentParams);
+          nextParams.set('page', String(query.page));
+          if (query.search) {
+            nextParams.set('search', query.search);
+          } else {
+            nextParams.delete('search');
+          }
+          return nextParams;
+        },
+        { replace },
+      );
+    },
+    [setSearchParams],
+  );
 
   useEffect(() => {
     if (!searchParams.has('page') || searchParams.get('page') !== String(page)) {
@@ -24,31 +60,73 @@ export function CatalogPage() {
   }, [page, searchParams, setSearchParams]);
 
   useEffect(() => {
+    if (dataKey === activeKey) {
+      if (completedRetryKey.current === activeKey) {
+        completedRetryKey.current = '';
+      }
+      return;
+    }
+    if (completedRetryKey.current && completedRetryKey.current === dataKey) {
+      return;
+    }
+    if (!retryTarget && loadedKey === activeKey) {
+      return;
+    }
+
     const controller = new AbortController();
 
-    fetchCharacters(page, search, controller.signal)
+    fetchCharacters(activePage, activeSearch, controller.signal)
       .then((data) => {
         setCharacters(data.results);
         setTotalPages(data.info.pages);
         setError('');
-        setLoadedKey(requestKey);
+        setErrorKey('');
+        setFailedRequest(null);
+        setDataKey(activeKey);
+        lastSuccessfulQuery.current = { page: activePage, search: activeSearch, key: activeKey };
+        setLoadedKey(activeKey);
+        if (retryTarget) {
+          completedRetryKey.current = activeKey;
+          setCatalogQuery(retryTarget, true);
+          setRetryTarget(null);
+        }
       })
       .catch((requestError: unknown) => {
         if (requestError instanceof DOMException && requestError.name === 'AbortError') {
           return;
         }
-        setCharacters([]);
-        setTotalPages(1);
-        setError(
-          requestError instanceof Error ? requestError.message : 'Unable to load characters',
-        );
-        setLoadedKey(requestKey);
+
+        if (requestError instanceof Error && requestError.message === 'No characters found') {
+          setError('No characters found. Try a different search.');
+          setErrorKey(activeKey);
+          setFailedRequest(null);
+          setLoadedKey(activeKey);
+          if (retryTarget) {
+            setCatalogQuery(retryTarget, true);
+            setRetryTarget(null);
+          }
+          return;
+        }
+
+        const failedQuery = { page: activePage, search: activeSearch, key: activeKey };
+        const previousQuery = lastSuccessfulQuery.current;
+        setError('Unable to load characters. Check your connection and try again.');
+        setErrorKey(activeKey);
+        setFailedRequest(failedQuery);
+        setRetryTarget(null);
+        if (previousQuery) {
+          setLoadedKey(previousQuery.key);
+          setCatalogQuery(previousQuery, true);
+        } else {
+          setLoadedKey(activeKey);
+        }
       });
 
     return () => controller.abort();
-  }, [page, requestKey, search]);
+  }, [activeKey, activePage, activeSearch, dataKey, loadedKey, retryTarget, setCatalogQuery]);
 
   function updateSearch(value: string) {
+    setRetryTarget(null);
     const nextParams = new URLSearchParams(searchParams);
     if (value) {
       nextParams.set('search', value);
@@ -60,9 +138,23 @@ export function CatalogPage() {
   }
 
   function updatePage(nextPage: number) {
+    setRetryTarget(null);
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('page', String(nextPage));
     setSearchParams(nextParams);
+  }
+
+  function retryRequest() {
+    if (!failedRequest) {
+      return;
+    }
+
+    setError('');
+    setErrorKey('');
+    if (dataKey !== requestKey) {
+      setLoadedKey('');
+    }
+    setRetryTarget(failedRequest);
   }
 
   return (
@@ -84,15 +176,25 @@ export function CatalogPage() {
       <div className="catalog-content">
         {isLoading && (
           <output className="status-message" aria-live="polite">
-            Loading characters...
+            {retryTarget ? 'Retrying characters...' : 'Loading characters...'}
           </output>
         )}
-        {!isLoading && error && (
-          <p className="error-message" role="alert">
-            {error}
-          </p>
+        {retryTarget && hasCurrentData && (
+          <output className="status-message retry-status" aria-live="polite">
+            Retrying page {retryTarget.page}...
+          </output>
         )}
-        {!isLoading && !error && (
+        {!isLoading && hasVisibleError && (
+          <div className="error-message">
+            <p role="alert">{error}</p>
+            {failedRequest && (
+              <button className="retry-button" type="button" onClick={retryRequest}>
+                Try again
+              </button>
+            )}
+          </div>
+        )}
+        {!isLoading && hasCurrentData && (
           <ul className="character-grid">
             {characters.map((character) => (
               <li className="character-card" key={character.id}>
@@ -120,7 +222,7 @@ export function CatalogPage() {
             ))}
           </ul>
         )}
-        {!isLoading && !error && (
+        {!isLoading && hasCurrentData && (
           <nav className="pagination" aria-label="Pagination">
             <button type="button" onClick={() => updatePage(page - 1)} disabled={page <= 1}>
               Previous

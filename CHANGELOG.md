@@ -79,3 +79,19 @@
 - **Decision & justification:** Keep the existing overlay approach but move it clear of the search — "оставляем как есть, просто с небольшими правками"; make the whole card one link — "чтобы пользователь легко мог открыть всю информацию, нажав на любое место карточки".
 - **Concepts explained:** The detail view remains route-driven through the nested Outlet; the card's image and information should share one accessible navigation target.
 - **TODO:** None for the requested changes.
+
+## 2026-12-01 — Catalog request error recovery
+
+- **Did:** Replaced raw fetch errors with a clear message and retry button; after a failed page change, preserved the last successful results and pagination and restored their URL. Added regression tests for initial retry and failed pagination retry.
+- **Options considered:** A friendly message with manual reload; a friendly message with retry for the failed page; or retry plus preserving the last successful data and pagination. Compared first-load and next-page failures. Reading: docs/TASK.md, Feature 3; docs/README.md, Unit testing strategy.
+- **Decision & justification:** Option C — "При первом сбое пользователю важно понятное сообщение об ошибке и кнопка повтора, чтобы сразу перезапросить страницу без перезагрузки всего приложения. При ошибке перехода на другую страницу важно не потерять уже загруженные данные и пагинацию, чтобы можно было повторить запрос или вернуться/перейти на доступную страницу без сброса контекста."
+- **Concepts explained:** `fetch` network failures reject before an HTTP response; user-facing UI should translate technical messages and offer recovery. URL pagination should stay consistent with the results currently displayed.
+- **TODO:** None.
+
+## 2026-12-01 — Catalog retry presentation
+
+- **Did:** Added 16px separation between the error panel and saved results. Manual retries now keep the previous list and pagination visible with an inline loading status; the URL changes only after the retry succeeds. Added regression coverage for repeated failure and recovery.
+- **Options considered:** One immediate automatic retry while retaining the previous list; one immediate retry while hiding it until failure; or manual retry only. Compared loading clarity, preserving context, and avoiding unrequested network calls. Reading: docs/TASK.md, Feature 3; docs/README.md, Unit testing strategy.
+- **Decision & justification:** Option C — "Во время повторного запроса пользователю важен понятный индикатор загрузки и сохранение уже загруженного списка на экране, чтобы интерфейс не «прыгал» и не терялся контекст. Если повтор снова завершится ошибкой, важно оставить этот список и пагинацию доступными, вывести ясное сообщение об ошибке и сохранить кнопку ручного повтора."
+- **Concepts explained:** Automatic retry policy is separate from whether previously loaded data remains visible during a manual retry.
+- **TODO:** None.

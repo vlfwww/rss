@@ -1,7 +1,26 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { CatalogPage } from './CatalogPage';
+
+function catalogResponse(name = 'Rick') {
+  return new Response(
+    JSON.stringify({
+      info: { pages: 3 },
+      results: [
+        {
+          id: name === 'Rick' ? 42 : 43,
+          name,
+          status: 'Alive',
+          species: 'Human',
+          image: '',
+          location: { name: 'Earth' },
+        },
+      ],
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  );
+}
 
 function LocationProbe() {
   const location = useLocation();
@@ -13,29 +32,17 @@ function LocationProbe() {
   );
 }
 
+function expectFirstPageVisible() {
+  expect(screen.getByRole('link', { name: /view rick/iu })).toBeInTheDocument();
+  expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+  expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=1');
+}
+
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(() =>
-      Promise.resolve(
-        new Response(
-          JSON.stringify({
-            info: { pages: 3 },
-            results: [
-              {
-                id: 42,
-                name: 'Rick',
-                status: 'Alive',
-                species: 'Human',
-                image: '',
-                location: { name: 'Earth' },
-              },
-            ],
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      ),
-    ),
+    vi.fn(() => Promise.resolve(catalogResponse())),
   );
 });
 
@@ -145,5 +152,80 @@ it('shows an API error alert', async () => {
     </MemoryRouter>,
   );
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('No characters found');
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'No characters found. Try a different search.',
+  );
+});
+
+it('shows a friendly message and retries a failed initial request', async () => {
+  const fetchMock = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError('NetworkError when attempting to fetch resource.'))
+    .mockResolvedValueOnce(catalogResponse());
+  vi.stubGlobal('fetch', fetchMock);
+  const user = userEvent.setup();
+
+  render(
+    <MemoryRouter initialEntries={['/characters?page=1']}>
+      <CatalogPage />
+    </MemoryRouter>,
+  );
+
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('Check your connection and try again.');
+  expect(alert).not.toHaveTextContent('NetworkError');
+
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+  expect(await screen.findByRole('link', { name: /view rick/iu })).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the previous page and retries a failed page change', async () => {
+  let rejectRetry: ((reason?: unknown) => void) | undefined;
+  const retryResponse = new Promise<Response>((_, reject) => {
+    rejectRetry = reject;
+  });
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(catalogResponse())
+    .mockRejectedValueOnce(new TypeError('NetworkError when attempting to fetch resource.'))
+    .mockImplementationOnce(() => retryResponse)
+    .mockResolvedValueOnce(catalogResponse('Morty'));
+  vi.stubGlobal('fetch', fetchMock);
+  const user = userEvent.setup();
+
+  render(
+    <MemoryRouter initialEntries={['/characters?page=1']}>
+      <CatalogPage />
+      <LocationProbe />
+    </MemoryRouter>,
+  );
+
+  await screen.findByRole('link', { name: /view rick/iu });
+  await user.click(screen.getByRole('button', { name: 'Next' }));
+
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('Check your connection and try again.');
+  expect(alert).not.toHaveTextContent('NetworkError');
+  await waitFor(expectFirstPageVisible);
+
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+  expect(screen.getByText('Retrying page 2...')).toBeInTheDocument();
+  expectFirstPageVisible();
+
+  rejectRetry?.(new TypeError('NetworkError when attempting to fetch resource.'));
+  const retryAlert = await screen.findByRole('alert');
+  expect(retryAlert).toHaveTextContent('Check your connection and try again.');
+  expectFirstPageVisible();
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByRole('link', { name: /view morty/iu })).toBeInTheDocument();
+  await waitFor(() => {
+    expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=2');
+  });
+  expect(screen.getByText('Page 2 of 3')).toBeInTheDocument();
+  expect(fetchMock).toHaveBeenCalledTimes(4);
 });

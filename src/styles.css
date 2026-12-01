@@ -271,7 +271,8 @@ p {
 
 .pagination button,
 .primary-button,
-.close-details-link {
+.close-details-link,
+.retry-button {
   border: 0;
   border-radius: 10px;
   font-weight: 800;
@@ -292,6 +293,14 @@ p {
   background: #edf1f6;
   box-shadow: none;
   cursor: not-allowed;
+}
+
+.retry-button {
+  padding: 10px 14px;
+  color: #1d4ed8;
+  background: white;
+  box-shadow: 0 5px 16px rgba(42, 63, 95, 0.08);
+  cursor: pointer;
 }
 
 .page-count {
@@ -396,10 +405,19 @@ p {
 }
 
 .error-message {
+  margin-bottom: 16px;
   padding: 16px;
   color: #b42318;
   border: 1px solid #fecaca;
   background: #fff7f7;
+}
+
+.error-message p {
+  margin: 0 0 12px;
+}
+
+.retry-status {
+  margin-bottom: 16px;
 }
 
 .catalog-content {
