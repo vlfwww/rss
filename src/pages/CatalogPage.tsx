@@ -81,56 +81,64 @@ export function CatalogPage() {
           />
         </label>
       </div>
-      {isLoading && (
-        <output className="status-message" aria-live="polite">
-          Loading characters...
-        </output>
-      )}
-      {!isLoading && error && (
-        <p className="error-message" role="alert">
-          {error}
-        </p>
-      )}
-      {!isLoading && !error && (
-        <ul className="character-grid">
-          {characters.map((character) => (
-            <li className="character-card" key={character.id}>
-              {character.image ? (
-                <img src={character.image} alt="" className="character-image" />
-              ) : (
-                <div className="character-placeholder" aria-hidden="true">
-                  {character.name.slice(0, 1).toUpperCase()}
-                </div>
-              )}
-              <Link
-                to={`/characters/${character.id}?${searchParams.toString()}`}
-                aria-label={`View ${character.name}`}
-                className="character-card-link"
-              >
-                <span className="character-name">{character.name}</span>
-                <span className="character-meta">{character.species}</span>
-                <span className={`status-badge ${character.status.toLowerCase()}`}>
-                  {character.status}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!isLoading && !error && (
-        <nav className="pagination" aria-label="Pagination">
-          <button type="button" onClick={() => updatePage(page - 1)} disabled={page <= 1}>
-            Previous
-          </button>
-          <span className="page-count">
-            Page {page} of {totalPages}
-          </span>
-          <button type="button" onClick={() => updatePage(page + 1)} disabled={page >= totalPages}>
-            Next
-          </button>
-        </nav>
-      )}
-      <Outlet />
+      <div className="catalog-content">
+        {isLoading && (
+          <output className="status-message" aria-live="polite">
+            Loading characters...
+          </output>
+        )}
+        {!isLoading && error && (
+          <p className="error-message" role="alert">
+            {error}
+          </p>
+        )}
+        {!isLoading && !error && (
+          <ul className="character-grid">
+            {characters.map((character) => (
+              <li className="character-card" key={character.id}>
+                <Link
+                  to={`/characters/${character.id}?${searchParams.toString()}`}
+                  aria-label={`View ${character.name}`}
+                  className="character-card-link"
+                >
+                  {character.image ? (
+                    <img src={character.image} alt="" className="character-image" />
+                  ) : (
+                    <div className="character-placeholder" aria-hidden="true">
+                      {character.name.slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="character-card-content">
+                    <span className="character-name">{character.name}</span>
+                    <span className="character-meta">{character.species}</span>
+                    <span className={`status-badge ${character.status.toLowerCase()}`}>
+                      {character.status}
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!isLoading && !error && (
+          <nav className="pagination" aria-label="Pagination">
+            <button type="button" onClick={() => updatePage(page - 1)} disabled={page <= 1}>
+              Previous
+            </button>
+            <span className="page-count">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => updatePage(page + 1)}
+              disabled={page >= totalPages}
+            >
+              Next
+            </button>
+          </nav>
+        )}
+        <Outlet />
+      </div>
     </section>
   );
 }

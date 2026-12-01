@@ -71,3 +71,11 @@
 - **Decision & justification:** Completed the chosen light-card direction — "единая светлая визуальная система с сеткой, мягкими тенями и адаптивными карточками делает дашборд более читаемым и акцентирует ключевые элементы каталога".
 - **Concepts explained:** Route components remain structurally responsible for content, while global CSS handles visual consistency and breakpoints.
 - **TODO:** Optional browser-level visual review and Playwright journey checks can validate the finished layout across desktop and mobile.
+
+## 2026-12-01 — Detail panel placement and card click target
+
+- **Did:** Anchored the detail overlay to the catalog content below search and made the image and character information one clickable link; added a regression test for clicking the image.
+- **Options considered:** For detail placement, a two-column area below search, a detail panel below the list, or an overlay limited to the list area; weighed overlap, master-detail layout, and narrow-screen behavior. For card activation, one link around the full card or separate links for the image and text; weighed click area, keyboard access, and link semantics. Reading: docs/TASK.md, Feature 4; docs/README.md, Nested layout / Outlet.
+- **Decision & justification:** Keep the existing overlay approach but move it clear of the search — "оставляем как есть, просто с небольшими правками"; make the whole card one link — "чтобы пользователь легко мог открыть всю информацию, нажав на любое место карточки".
+- **Concepts explained:** The detail view remains route-driven through the nested Outlet; the card's image and information should share one accessible navigation target.
+- **TODO:** None for the requested changes.

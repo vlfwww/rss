@@ -53,6 +53,43 @@ it('renders the catalog items', async () => {
   expect(await screen.findByRole('link', { name: /view rick/iu })).toBeInTheDocument();
 });
 
+it('opens character details when the image is clicked', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            info: { pages: 3 },
+            results: [
+              {
+                id: 42,
+                name: 'Rick',
+                status: 'Alive',
+                species: 'Human',
+                image: '/rick.png',
+                location: { name: 'Earth' },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/characters?page=2&search=rick']}>
+      <CatalogPage />
+      <LocationProbe />
+    </MemoryRouter>,
+  );
+
+  await user.click(await screen.findByAltText(''));
+
+  expect(screen.getByTestId('location')).toHaveTextContent('/characters/42?page=2&search=rick');
+});
+
 it('changes search and resets pagination', async () => {
   const user = userEvent.setup();
   render(

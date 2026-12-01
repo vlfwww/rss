@@ -167,8 +167,6 @@ p {
 }
 
 .character-card {
-  display: grid;
-  grid-template-rows: 190px auto;
   overflow: hidden;
   border: 1px solid #e6ecf4;
   border-radius: 18px;
@@ -211,11 +209,22 @@ p {
 
 .character-card-link {
   display: grid;
+  grid-template-rows: 190px auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+.character-card-link:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: -3px;
+}
+
+.character-card-content {
+  display: grid;
   grid-template-columns: 1fr auto;
   gap: 4px 12px;
   align-items: center;
   padding: 17px 18px 19px;
-  text-decoration: none;
 }
 
 .character-name {
@@ -393,18 +402,18 @@ p {
   background: #fff7f7;
 }
 
-.catalog-page {
+.catalog-content {
   position: relative;
 }
 
-.catalog-page:has(.detail-panel) .character-grid {
+.catalog-content:has(.detail-panel) .character-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   width: calc(100% - 440px);
 }
 
-.catalog-page:has(.detail-panel) .detail-panel {
+.catalog-content:has(.detail-panel) .detail-panel {
   position: absolute;
-  top: 88px;
+  top: 0;
   right: 0;
   margin: 0;
 }
@@ -471,15 +480,15 @@ p {
 
 @media (max-width: 900px) {
   .character-grid,
-  .catalog-page:has(.detail-panel) .character-grid {
+  .catalog-content:has(.detail-panel) .character-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .catalog-page:has(.detail-panel) .character-grid {
+  .catalog-content:has(.detail-panel) .character-grid {
     width: calc(100% - 350px);
   }
 
-  .catalog-page:has(.detail-panel) .detail-panel {
+  .catalog-content:has(.detail-panel) .detail-panel {
     width: 320px;
   }
 }
@@ -508,12 +517,12 @@ p {
   }
 
   .character-grid,
-  .catalog-page:has(.detail-panel) .character-grid {
+  .catalog-content:has(.detail-panel) .character-grid {
     grid-template-columns: 1fr;
     width: 100%;
   }
 
-  .catalog-page:has(.detail-panel) .detail-panel {
+  .catalog-content:has(.detail-panel) .detail-panel {
     position: static;
     width: 100%;
     margin-top: 24px;
