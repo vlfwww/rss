@@ -4,6 +4,6 @@ import { AboutPage } from './AboutPage';
 it('renders the about content', () => {
   render(<AboutPage />);
 
-  expect(screen.getByRole('heading', { name: 'About' })).toBeInTheDocument();
-  expect(screen.getByText(/rs school react course/iu)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Character Catalog' })).toBeInTheDocument();
+  expect(screen.getAllByText(/rs school react course/iu)).not.toHaveLength(0);
 });

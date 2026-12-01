@@ -38,17 +38,52 @@ export function CharacterDetail() {
   }, [id]);
 
   return (
-    <section aria-label="Character detail">
-      <h2>Character details</h2>
-      {isLoading && <output aria-live="polite">Loading character details...</output>}
-      {!isLoading && error && <p role="alert">{error}</p>}
+    <section className="detail-panel" aria-label="Character detail">
+      <div className="detail-header">
+        <p className="eyebrow">Character details</p>
+        <Link className="close-button" to={catalogUrl} aria-label="Close character panel">
+          <span aria-hidden="true">×</span>
+        </Link>
+      </div>
+      {isLoading && (
+        <output className="status-message" aria-live="polite">
+          Loading character details...
+        </output>
+      )}
+      {!isLoading && error && (
+        <p className="error-message" role="alert">
+          {error}
+        </p>
+      )}
       {!isLoading && character && (
         <>
-          <p>{character.name}</p>
-          <p>{character.status}</p>
+          {character.image ? (
+            <img className="detail-image" src={character.image} alt={character.name} />
+          ) : (
+            <div className="detail-placeholder" aria-hidden="true">
+              {character.name.slice(0, 1).toUpperCase()}
+            </div>
+          )}
+          <p className="detail-name">{character.name}</p>
+          <dl className="detail-list">
+            <div>
+              <dt>Status</dt>
+              <dd>{character.status}</dd>
+            </div>
+            <div>
+              <dt>Species</dt>
+              <dd>{character.species || 'Unknown'}</dd>
+            </div>
+            <div>
+              <dt>Location</dt>
+              <dd>{character.location?.name || 'Unknown'}</dd>
+            </div>
+          </dl>
         </>
       )}
-      <Link to={catalogUrl}>Close details</Link>
+      <Link className="close-details-link" to={catalogUrl}>
+        Close details
+      </Link>
     </section>
   );
 }

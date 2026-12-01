@@ -66,34 +66,63 @@ export function CatalogPage() {
   }
 
   return (
-    <section>
-      <h1>Character Catalog</h1>
-      <label>
-        Search characters
-        <input value={search} onChange={(event) => updateSearch(event.target.value)} />
-      </label>
-      {isLoading && <output aria-live="polite">Loading characters...</output>}
-      {!isLoading && error && <p role="alert">{error}</p>}
+    <section className="catalog-page">
+      <div className="catalog-heading">
+        <div>
+          <p className="eyebrow">Universe directory</p>
+          <h1>Character Catalog</h1>
+        </div>
+        <label className="search-field">
+          <span>Search characters</span>
+          <input
+            value={search}
+            onChange={(event) => updateSearch(event.target.value)}
+            placeholder="Try Rick or Morty"
+          />
+        </label>
+      </div>
+      {isLoading && (
+        <output className="status-message" aria-live="polite">
+          Loading characters...
+        </output>
+      )}
+      {!isLoading && error && (
+        <p className="error-message" role="alert">
+          {error}
+        </p>
+      )}
       {!isLoading && !error && (
-        <ul>
+        <ul className="character-grid">
           {characters.map((character) => (
-            <li key={character.id}>
+            <li className="character-card" key={character.id}>
+              {character.image ? (
+                <img src={character.image} alt="" className="character-image" />
+              ) : (
+                <div className="character-placeholder" aria-hidden="true">
+                  {character.name.slice(0, 1).toUpperCase()}
+                </div>
+              )}
               <Link
                 to={`/characters/${character.id}?${searchParams.toString()}`}
                 aria-label={`View ${character.name}`}
+                className="character-card-link"
               >
-                {character.name}
+                <span className="character-name">{character.name}</span>
+                <span className="character-meta">{character.species}</span>
+                <span className={`status-badge ${character.status.toLowerCase()}`}>
+                  {character.status}
+                </span>
               </Link>
             </li>
           ))}
         </ul>
       )}
       {!isLoading && !error && (
-        <nav aria-label="Pagination">
+        <nav className="pagination" aria-label="Pagination">
           <button type="button" onClick={() => updatePage(page - 1)} disabled={page <= 1}>
             Previous
           </button>
-          <span>
+          <span className="page-count">
             Page {page} of {totalPages}
           </span>
           <button type="button" onClick={() => updatePage(page + 1)} disabled={page >= totalPages}>

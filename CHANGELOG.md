@@ -55,3 +55,19 @@
 - **Decision & justification:** Minimal route-level split with `shared/` — "сделать код читаемым, удобно переиспользовать общие части (вроде разбора URL-параметров, запросов к API и UI-элементов) и держать размер модулей соразмерным задаче".
 - **Concepts explained:** App-level tests verify route matching and URL transitions; page tests verify screen-specific behavior. `MemoryRouter` provides in-memory routing history to components under test.
 - **TODO:** No remaining structural work; `pnpm lint` still reports the existing max-lines warnings in `App.test.tsx` and `CatalogPage.tsx`.
+
+## 2026-12-01 — Dashboard visual direction
+
+- **Did:** Prepared the implementation scope for a complete dashboard restyle across the shared layout and route screens.
+- **Options considered:** Dark sci-fi, light card dashboard, and bright portal/comic directions; also scoped catalog/cards, navigation, detail panel, search/pagination, About, and 404 screens. Reading: existing React/TypeScript component structure and the project requirements.
+- **Decision & justification:** Light card dashboard — "чистая сетка, мягкие тени и спокойные акценты делают интерфейс аккуратным и удобным для работы с каталогом без отвлекающей визуальной громоздкости".
+- **Concepts explained:** A shared CSS foundation can define the visual system once, while route components provide semantic structure and restrained responsive variations.
+- **TODO:** Implement the shared styles and enrich the existing cards/details markup; then run focused tests and build validation.
+
+## 2026-12-01 — Light dashboard implementation
+
+- **Did:** Added the shared light-card design system and restyled the navigation, catalog cards, search, pagination, detail panel, About, and 404 screens responsively.
+- **Options considered:** Reused the logged light card dashboard direction and applied it through one shared stylesheet; preserved route behavior and semantic test roles rather than changing the URL or data flow.
+- **Decision & justification:** Completed the chosen light-card direction — "единая светлая визуальная система с сеткой, мягкими тенями и адаптивными карточками делает дашборд более читаемым и акцентирует ключевые элементы каталога".
+- **Concepts explained:** Route components remain structurally responsible for content, while global CSS handles visual consistency and breakpoints.
+- **TODO:** Optional browser-level visual review and Playwright journey checks can validate the finished layout across desktop and mobile.
