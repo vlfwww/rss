@@ -103,3 +103,11 @@
 - **Decision & justification:** Loading indicator plus fallback without retries — "понятность состояния для пользователя и отсутствие лишней сетевой нагрузки: карточка должна сразу показывать, грузится ли картинка или уже заменилась заглушкой, не создавая фоновых повторных запросов и не перегружая интерфейс элементами управления".
 - **Concepts explained:** Image load and error events let the UI distinguish a pending image from one that cannot be displayed.
 - **TODO:** None.
+
+## 2026-12-01 — Reducing lint function-length warnings
+
+- **Did:** Extracted catalog URL/data hooks, split catalog and detail markup into focused components, and moved shared API responses out of the integration-test `describe` callback.
+- **Options considered:** Extract focused UI components while retaining page state; extract data/loading logic into custom hooks; or combine components, hooks, and test helpers. Compared responsibility boundaries, state ownership, reuse, and test readability. Reading: docs/TASK.md, layout/list/detail requirements; docs/README.md, Nested layout / Outlet and Unit testing strategy; React component and custom Hook documentation.
+- **Decision & justification:** Mixed approach — "потому что сочетание небольших UI-компонентов, кастомных хуков для загрузки/состояний, хелперов для URL/API и аккуратного разнесения тестовых фикстур уменьшает объём функций без подавления правил линта и сохраняет код и тесты понятными".
+- **Concepts explained:** Keep route orchestration, stateful data flow, presentational UI, and reusable test setup in focused functions with clear ownership.
+- **TODO:** None.

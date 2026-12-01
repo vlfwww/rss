@@ -13,89 +13,90 @@ function LocationProbe() {
   );
 }
 
-describe('App', () => {
-  beforeEach(() => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((input: string | URL | Request) => {
-        const url = String(input);
-        if (url.includes('/character/42')) {
-          return Promise.resolve(
-            new Response(
-              JSON.stringify({
-                id: 42,
-                name: 'Rick',
-                status: 'Alive',
-                species: 'Human',
-                image: '',
-                location: { name: 'Earth' },
-              }),
-              { status: 200, headers: { 'Content-Type': 'application/json' } },
-            ),
-          );
-        }
+function characterResponse() {
+  return new Response(
+    JSON.stringify({
+      id: 42,
+      name: 'Rick',
+      status: 'Alive',
+      species: 'Human',
+      image: '',
+      location: { name: 'Earth' },
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  );
+}
 
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              info: { pages: 3 },
-              results: [
-                {
-                  id: 42,
-                  name: 'Rick',
-                  status: 'Alive',
-                  species: 'Human',
-                  image: '',
-                  location: { name: 'Earth' },
-                },
-              ],
-            }),
-            { status: 200, headers: { 'Content-Type': 'application/json' } },
-          ),
-        );
-      }),
-    );
-  });
+function catalogResponse() {
+  return new Response(
+    JSON.stringify({
+      info: { pages: 3 },
+      results: [
+        {
+          id: 42,
+          name: 'Rick',
+          status: 'Alive',
+          species: 'Human',
+          image: '',
+          location: { name: 'Earth' },
+        },
+      ],
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  );
+}
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+function mockAppApi() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: string | URL | Request) =>
+      Promise.resolve(
+        String(input).includes('/character/42') ? characterResponse() : catalogResponse(),
+      ),
+    ),
+  );
+}
 
-  it('renders the catalog route', async () => {
-    render(
-      <MemoryRouter initialEntries={['/characters?page=1']}>
-        <App />
-      </MemoryRouter>,
-    );
+beforeEach(mockAppApi);
 
-    expect(screen.getByRole('heading', { name: /character catalog/iu })).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: /view rick/iu })).toBeInTheDocument();
-  });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
-  it('renders a character detail route', async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={['/characters/42?page=2&search=rick']}>
-        <App />
-        <LocationProbe />
-      </MemoryRouter>,
-    );
+it('renders the catalog route', async () => {
+  render(
+    <MemoryRouter initialEntries={['/characters?page=1']}>
+      <App />
+    </MemoryRouter>,
+  );
 
-    expect(screen.getByRole('region', { name: /character detail/iu })).toBeInTheDocument();
-    expect(
-      await within(screen.getByRole('region', { name: /character detail/iu })).findByText('Rick'),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Close details' }));
-    expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=2&search=rick');
-  });
+  expect(screen.getByRole('heading', { name: /character catalog/iu })).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: /view rick/iu })).toBeInTheDocument();
+});
 
-  it('renders the 404 route for unknown URLs', () => {
-    render(
-      <MemoryRouter initialEntries={['/unknown']}>
-        <App />
-      </MemoryRouter>,
-    );
+it('renders a character detail route', async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/characters/42?page=2&search=rick']}>
+      <App />
+      <LocationProbe />
+    </MemoryRouter>,
+  );
 
-    expect(screen.getByRole('heading', { name: /404 — page not found/iu })).toBeInTheDocument();
-  });
+  expect(screen.getByRole('region', { name: /character detail/iu })).toBeInTheDocument();
+  expect(
+    await within(screen.getByRole('region', { name: /character detail/iu })).findByText('Rick'),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole('link', { name: 'Close details' }));
+  expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=2&search=rick');
+});
+
+it('renders the 404 route for unknown URLs', () => {
+  render(
+    <MemoryRouter initialEntries={['/unknown']}>
+      <App />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByRole('heading', { name: /404 — page not found/iu })).toBeInTheDocument();
 });

@@ -1,14 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useSearchParams } from 'react-router-dom';
-import { fetchCharacters } from '../shared/characterApi';
-import { getPageNumber } from '../shared/url';
+import { useState } from 'react';
+import { Link, Outlet } from 'react-router-dom';
+import { useCatalogData } from './useCatalogData';
+import type { CatalogQuery } from './useCatalogQuery';
+import { useCatalogQuery } from './useCatalogQuery';
 import type { Character } from '../types/character';
-
-type CatalogQuery = {
-  page: number;
-  search: string;
-  key: string;
-};
 
 function CharacterCardImage({ character }: { character: Character }) {
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -44,228 +39,158 @@ function CharacterCardImage({ character }: { character: Character }) {
   );
 }
 
-export function CatalogPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const page = getPageNumber(searchParams);
-  const search = searchParams.get('search') ?? '';
-  const [characters, setCharacters] = useState<Character[]>([]);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loadedKey, setLoadedKey] = useState('');
-  const [dataKey, setDataKey] = useState('');
-  const [error, setError] = useState('');
-  const [errorKey, setErrorKey] = useState('');
-  const [failedRequest, setFailedRequest] = useState<CatalogQuery | null>(null);
-  const [retryTarget, setRetryTarget] = useState<CatalogQuery | null>(null);
-  const completedRetryKey = useRef('');
-  const lastSuccessfulQuery = useRef<CatalogQuery | null>(null);
-  const requestKey = `${page}|${search}`;
-  const activePage = retryTarget?.page ?? page;
-  const activeSearch = retryTarget?.search ?? search;
-  const activeKey = retryTarget?.key ?? requestKey;
-  const isLoading = loadedKey !== requestKey && dataKey !== requestKey;
-  const hasCurrentData = dataKey === requestKey;
-  const hasVisibleError = Boolean(error) && (Boolean(failedRequest) || errorKey === requestKey);
+type CatalogHeadingProps = {
+  search: string;
+  onSearchChange: (value: string) => void;
+};
 
-  const setCatalogQuery = useCallback(
-    (query: CatalogQuery, replace = false) => {
-      setSearchParams(
-        (currentParams) => {
-          const nextParams = new URLSearchParams(currentParams);
-          nextParams.set('page', String(query.page));
-          if (query.search) {
-            nextParams.set('search', query.search);
-          } else {
-            nextParams.delete('search');
-          }
-          return nextParams;
-        },
-        { replace },
-      );
-    },
-    [setSearchParams],
+function CatalogHeading({ search, onSearchChange }: CatalogHeadingProps) {
+  return (
+    <div className="catalog-heading">
+      <div>
+        <p className="eyebrow">Universe directory</p>
+        <h1>Character Catalog</h1>
+      </div>
+      <label className="search-field">
+        <span>Search characters</span>
+        <input
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Try Rick or Morty"
+        />
+      </label>
+    </div>
   );
+}
 
-  useEffect(() => {
-    if (!searchParams.has('page') || searchParams.get('page') !== String(page)) {
-      const nextParams = new URLSearchParams(searchParams);
-      nextParams.set('page', String(page));
-      setSearchParams(nextParams, { replace: true });
-    }
-  }, [page, searchParams, setSearchParams]);
+type CatalogStatusProps = {
+  isLoading: boolean;
+  hasCurrentData: boolean;
+  hasVisibleError: boolean;
+  error: string;
+  failedRequest: CatalogQuery | null;
+  retryTarget: CatalogQuery | null;
+  onRetry: () => void;
+};
 
-  useEffect(() => {
-    if (dataKey === activeKey) {
-      if (completedRetryKey.current === activeKey) {
-        completedRetryKey.current = '';
-      }
-      return;
-    }
-    if (completedRetryKey.current && completedRetryKey.current === dataKey) {
-      return;
-    }
-    if (!retryTarget && loadedKey === activeKey) {
-      return;
-    }
+function CatalogStatus({
+  isLoading,
+  hasCurrentData,
+  hasVisibleError,
+  error,
+  failedRequest,
+  retryTarget,
+  onRetry,
+}: CatalogStatusProps) {
+  return (
+    <>
+      {isLoading && (
+        <output className="status-message" aria-live="polite">
+          {retryTarget ? 'Retrying characters...' : 'Loading characters...'}
+        </output>
+      )}
+      {retryTarget && hasCurrentData && (
+        <output className="status-message retry-status" aria-live="polite">
+          Retrying page {retryTarget.page}...
+        </output>
+      )}
+      {!isLoading && hasVisibleError && (
+        <div className="error-message">
+          <p role="alert">{error}</p>
+          {failedRequest && (
+            <button className="retry-button" type="button" onClick={onRetry}>
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
 
-    const controller = new AbortController();
+type CharacterGridProps = {
+  characters: Character[];
+  searchParams: URLSearchParams;
+};
 
-    fetchCharacters(activePage, activeSearch, controller.signal)
-      .then((data) => {
-        setCharacters(data.results);
-        setTotalPages(data.info.pages);
-        setError('');
-        setErrorKey('');
-        setFailedRequest(null);
-        setDataKey(activeKey);
-        lastSuccessfulQuery.current = { page: activePage, search: activeSearch, key: activeKey };
-        setLoadedKey(activeKey);
-        if (retryTarget) {
-          completedRetryKey.current = activeKey;
-          setCatalogQuery(retryTarget, true);
-          setRetryTarget(null);
-        }
-      })
-      .catch((requestError: unknown) => {
-        if (requestError instanceof DOMException && requestError.name === 'AbortError') {
-          return;
-        }
+function CharacterGrid({ characters, searchParams }: CharacterGridProps) {
+  return (
+    <ul className="character-grid">
+      {characters.map((character) => (
+        <li className="character-card" key={character.id}>
+          <Link
+            to={`/characters/${character.id}?${searchParams.toString()}`}
+            aria-label={`View ${character.name}`}
+            className="character-card-link"
+          >
+            <CharacterCardImage character={character} />
+            <div className="character-card-content">
+              <span className="character-name">{character.name}</span>
+              <span className="character-meta">{character.species}</span>
+              <span className={`status-badge ${character.status.toLowerCase()}`}>
+                {character.status}
+              </span>
+            </div>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-        if (requestError instanceof Error && requestError.message === 'No characters found') {
-          setError('No characters found. Try a different search.');
-          setErrorKey(activeKey);
-          setFailedRequest(null);
-          setLoadedKey(activeKey);
-          if (retryTarget) {
-            setCatalogQuery(retryTarget, true);
-            setRetryTarget(null);
-          }
-          return;
-        }
+type CatalogPaginationProps = {
+  page: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+};
 
-        const failedQuery = { page: activePage, search: activeSearch, key: activeKey };
-        const previousQuery = lastSuccessfulQuery.current;
-        setError('Unable to load characters. Check your connection and try again.');
-        setErrorKey(activeKey);
-        setFailedRequest(failedQuery);
-        setRetryTarget(null);
-        if (previousQuery) {
-          setLoadedKey(previousQuery.key);
-          setCatalogQuery(previousQuery, true);
-        } else {
-          setLoadedKey(activeKey);
-        }
-      });
+function CatalogPagination({ page, totalPages, onPageChange }: CatalogPaginationProps) {
+  return (
+    <nav className="pagination" aria-label="Pagination">
+      <button type="button" onClick={() => onPageChange(page - 1)} disabled={page <= 1}>
+        Previous
+      </button>
+      <span className="page-count">
+        Page {page} of {totalPages}
+      </span>
+      <button type="button" onClick={() => onPageChange(page + 1)} disabled={page >= totalPages}>
+        Next
+      </button>
+    </nav>
+  );
+}
 
-    return () => controller.abort();
-  }, [activeKey, activePage, activeSearch, dataKey, loadedKey, retryTarget, setCatalogQuery]);
-
-  function updateSearch(value: string) {
-    setRetryTarget(null);
-    const nextParams = new URLSearchParams(searchParams);
-    if (value) {
-      nextParams.set('search', value);
-    } else {
-      nextParams.delete('search');
-    }
-    nextParams.set('page', '1');
-    setSearchParams(nextParams);
-  }
-
-  function updatePage(nextPage: number) {
-    setRetryTarget(null);
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.set('page', String(nextPage));
-    setSearchParams(nextParams);
-  }
-
-  function retryRequest() {
-    if (!failedRequest) {
-      return;
-    }
-
-    setError('');
-    setErrorKey('');
-    if (dataKey !== requestKey) {
-      setLoadedKey('');
-    }
-    setRetryTarget(failedRequest);
-  }
+export function CatalogPage() {
+  const query = useCatalogQuery();
+  const catalog = useCatalogData({
+    page: query.page,
+    search: query.search,
+    requestKey: query.requestKey,
+    setCatalogQuery: query.setCatalogQuery,
+  });
 
   return (
     <section className="catalog-page">
-      <div className="catalog-heading">
-        <div>
-          <p className="eyebrow">Universe directory</p>
-          <h1>Character Catalog</h1>
-        </div>
-        <label className="search-field">
-          <span>Search characters</span>
-          <input
-            value={search}
-            onChange={(event) => updateSearch(event.target.value)}
-            placeholder="Try Rick or Morty"
-          />
-        </label>
-      </div>
+      <CatalogHeading search={query.search} onSearchChange={query.updateSearch} />
       <div className="catalog-content">
-        {isLoading && (
-          <output className="status-message" aria-live="polite">
-            {retryTarget ? 'Retrying characters...' : 'Loading characters...'}
-          </output>
+        <CatalogStatus
+          isLoading={catalog.isLoading}
+          hasCurrentData={catalog.hasCurrentData}
+          hasVisibleError={catalog.hasVisibleError}
+          error={catalog.error}
+          failedRequest={catalog.failedRequest}
+          retryTarget={catalog.retryTarget}
+          onRetry={catalog.retryRequest}
+        />
+        {!catalog.isLoading && catalog.hasCurrentData && (
+          <CharacterGrid characters={catalog.characters} searchParams={query.searchParams} />
         )}
-        {retryTarget && hasCurrentData && (
-          <output className="status-message retry-status" aria-live="polite">
-            Retrying page {retryTarget.page}...
-          </output>
-        )}
-        {!isLoading && hasVisibleError && (
-          <div className="error-message">
-            <p role="alert">{error}</p>
-            {failedRequest && (
-              <button className="retry-button" type="button" onClick={retryRequest}>
-                Try again
-              </button>
-            )}
-          </div>
-        )}
-        {!isLoading && hasCurrentData && (
-          <ul className="character-grid">
-            {characters.map((character) => (
-              <li className="character-card" key={character.id}>
-                <Link
-                  to={`/characters/${character.id}?${searchParams.toString()}`}
-                  aria-label={`View ${character.name}`}
-                  className="character-card-link"
-                >
-                  <CharacterCardImage character={character} />
-                  <div className="character-card-content">
-                    <span className="character-name">{character.name}</span>
-                    <span className="character-meta">{character.species}</span>
-                    <span className={`status-badge ${character.status.toLowerCase()}`}>
-                      {character.status}
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {!isLoading && hasCurrentData && (
-          <nav className="pagination" aria-label="Pagination">
-            <button type="button" onClick={() => updatePage(page - 1)} disabled={page <= 1}>
-              Previous
-            </button>
-            <span className="page-count">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              type="button"
-              onClick={() => updatePage(page + 1)}
-              disabled={page >= totalPages}
-            >
-              Next
-            </button>
-          </nav>
+        {!catalog.isLoading && catalog.hasCurrentData && (
+          <CatalogPagination
+            page={query.page}
+            totalPages={catalog.totalPages}
+            onPageChange={query.updatePage}
+          />
         )}
         <Outlet />
       </div>
