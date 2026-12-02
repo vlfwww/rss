@@ -199,3 +199,11 @@
 - **Decision & justification:** "На выбор повлияли баланс между автоматическим получением preview-ссылок для активных рабочих веток по шаблонам и экономией ресурсов CI за счёт отсечения лишних сборок в служебных ветках"; install approval: "еобходимость разрешить lifecycle-скрипты только для действительно нужного инструмента сборки (esbuild), минимизация лишнего исполняемого кода при установке (особенно нативных/node-gyp зависимостей) и одинаковое, предсказуемое поведение установки локально и в GitHub Actions".
 - **Concepts explained:** Deploy previews are drafts rather than production deploys; the stable alias is derived from a normalized branch name plus a short hash; the SPA rewrite routes deep links to `index.html`; Netlify secrets are read only by the deploy step.
 - **TODO:** Resolve local pnpm metadata file permissions, create/link the Netlify site, add `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` repository secrets, then run a preview deployment.
+
+## 2026-12-02 — About author information
+
+- **Did:** Added the selected author details to About: "Вероника, Developer" with a link to `https://github.com/vlfwww`; added a focused test for the displayed name and link.
+- **Options considered:** Show an author name/handle only, show a name/handle with a public GitHub profile link, or provide other author information. Compared identifying the author with avoiding disclosure of unwanted personal details. Reading: docs/TASK.md, Feature 6 — About page.
+- **Decision & justification:** Show a name/handle and public GitHub profile — "я готова делиться этими данными".
+- **Concepts explained:** The About requirement asks for author information; a public handle and profile URL can identify the author without adding private contact details. External profile links open in a separate tab.
+- **TODO:** None. Focused and full unit tests passed (27); coverage thresholds passed (95.58% statements); lint, formatting, type-check, and isolated production build passed.
