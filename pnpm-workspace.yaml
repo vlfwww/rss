@@ -1,2 +1,5 @@
 allowBuilds:
-  pnpm: set this to true or false
+  esbuild: true
+  netlify-cli: false
+  sharp: false
+  unix-dgram: false

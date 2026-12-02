@@ -1,11 +1,102 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { App } from './App';
 
-// Smoke test — proves the Vitest + RTL + jsdom + jest-dom setup works.
-// Replace / expand with real behavior tests as you build the app (see TASK.md, Feature 8).
-describe('App', () => {
-  it('renders the starting heading', () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { name: /character catalog/iu })).toBeInTheDocument();
-  });
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <p data-testid="location">
+      {location.pathname}
+      {location.search}
+    </p>
+  );
+}
+
+function characterResponse() {
+  return new Response(
+    JSON.stringify({
+      id: 42,
+      name: 'Rick',
+      status: 'Alive',
+      species: 'Human',
+      image: '',
+      location: { name: 'Earth' },
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  );
+}
+
+function catalogResponse() {
+  return new Response(
+    JSON.stringify({
+      info: { pages: 3 },
+      results: [
+        {
+          id: 42,
+          name: 'Rick',
+          status: 'Alive',
+          species: 'Human',
+          image: '',
+          location: { name: 'Earth' },
+        },
+      ],
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  );
+}
+
+function mockAppApi() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: string | URL | Request) =>
+      Promise.resolve(
+        String(input).includes('/character/42') ? characterResponse() : catalogResponse(),
+      ),
+    ),
+  );
+}
+
+beforeEach(mockAppApi);
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it('renders the catalog route', async () => {
+  render(
+    <MemoryRouter initialEntries={['/characters?page=1']}>
+      <App />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByRole('heading', { name: /character catalog/iu })).toBeInTheDocument();
+  expect(await screen.findByRole('link', { name: /view rick/iu })).toBeInTheDocument();
+});
+
+it('renders a character detail route', async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/characters/42?page=2&search=rick']}>
+      <App />
+      <LocationProbe />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByRole('region', { name: /character detail/iu })).toBeInTheDocument();
+  expect(
+    await within(screen.getByRole('region', { name: /character detail/iu })).findByText('Rick'),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole('link', { name: 'Close details' }));
+  expect(screen.getByTestId('location')).toHaveTextContent('/characters?page=2&search=rick');
+});
+
+it('renders the 404 route for unknown URLs', () => {
+  render(
+    <MemoryRouter initialEntries={['/unknown']}>
+      <App />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByRole('heading', { name: /404 — page not found/iu })).toBeInTheDocument();
 });

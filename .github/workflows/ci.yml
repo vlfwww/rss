@@ -2,7 +2,11 @@ name: CI
 
 on:
   push:
+    branches:
+      - 'feature/**'
+      - 'routing*'
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,3 +47,32 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  deploy-preview:
+    if: ${{ (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/feature/') || startsWith(github.ref, 'refs/heads/routing'))) || github.event_name == 'workflow_dispatch' }}
+    needs: [check, e2e]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: netlify-preview-${{ github.ref }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Deploy branch preview to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          branch_slug="$(printf '%s' "$GITHUB_REF_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/-+$//' | cut -c1-24)"
+          branch_hash="$(printf '%s' "$GITHUB_REF_NAME" | sha256sum | cut -c1-8)"
+          if [ -z "$branch_slug" ]; then branch_slug="branch"; fi
+          alias="p-${branch_slug}-${branch_hash}"
+          pnpm exec netlify deploy --dir=dist --no-build --site="$NETLIFY_SITE_ID" --alias="$alias" --message="Preview for ${GITHUB_REF_NAME}"
