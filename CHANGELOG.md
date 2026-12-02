@@ -111,3 +111,91 @@
 - **Decision & justification:** Mixed approach — "потому что сочетание небольших UI-компонентов, кастомных хуков для загрузки/состояний, хелперов для URL/API и аккуратного разнесения тестовых фикстур уменьшает объём функций без подавления правил линта и сохраняет код и тесты понятными".
 - **Concepts explained:** Keep route orchestration, stateful data flow, presentational UI, and reusable test setup in focused functions with clear ownership.
 - **TODO:** None.
+
+## 2026-12-01 — GitHub Pages deployment target
+
+- **Did:** Chose the deployment target before implementation.
+- **Options considered:** GitHub Pages, Netlify through GitHub Actions, or another host; compared SPA deep-link behavior, repository settings/secrets, domain and visibility needs, and where deployment is managed. Reading: GitHub Pages "Creating a GitHub Pages site" and GitHub Actions "Deploying with GitHub Actions" documentation.
+- **Decision & justification:** GitHub Pages — "публикация остаётся полностью внутри GitHub и существующего GitHub Actions workflow без лишних секретов и внешних кабинетов, а проблему прямого открытия/обновления SPA-маршрутов легко закрыть копированием index.html в 404.html на этапе сборки".
+- **Concepts explained:** A project site needs its repository subpath reflected in Vite asset URLs; a Pages `404.html` fallback can serve the SPA shell for deep links.
+- **TODO:** Superseded by the later decision to use isolated Netlify branch previews.
+
+## 2026-12-01 — Pages deployment triggers
+
+- **Did:** Chose how automated and manual deployments select their source branch.
+- **Options considered:** Automatic deploys after pushes to `main`, manual-only dispatch, or release/tag triggers; then considered restricting dispatch to `main`, permitting a manually selected branch, or automatically publishing several branches. Compared automation, production isolation, and controlled branch verification. Reading: GitHub Actions documentation on workflow trigger events.
+- **Decision & justification:** Automatically deploy pushes to `main`; permit `workflow_dispatch` from a selected branch — "Важен компромисс между защитой main от случайной перезаписи при пушах в независимые ветки и возможностью осознанно выкатить любую выбранную ветку вручную через workflow_dispatch для живой проверки на одном общем Pages-сайте."
+- **Concepts explained:** Deploying a different branch to the single Pages environment replaces the currently published site.
+- **TODO:** Superseded by the later Netlify preview branch-pattern decision.
+
+## 2026-12-01 — Pages base path and workflow
+
+- **Did:** Added GitHub Pages deployment after CI checks, a manual workflow trigger, a repository-derived Vite base path, an SPA `404.html` fallback, and a Router basename derived from Vite.
+- **Options considered:** Hard-code `/rss` in `BrowserRouter` or derive the basename from Vite's `BASE_URL`; compared one source for the path, behavior after repository moves/renames, and keeping local development/E2E at `/`. Reading: docs/router.md, Browser Router; Vite shared options, `base`.
+- **Decision & justification:** Use Vite `BASE_URL` — "На выбор повлияли единый источник правды для базового пути в настройках сборки, устойчивость к переименованию или переносу репозитория и сохранение привычного корня / для локального запуска и E2E-тестов."
+- **Concepts explained:** The browser router needs to strip the Pages project prefix while Vite generates asset URLs under the same base; copying the app shell to `404.html` lets GitHub Pages serve deep links to the SPA.
+- **TODO:** Superseded by the Netlify branch-preview deployment decision below.
+
+## 2026-12-01 — Independent branch previews
+
+- **Did:** Chose separate preview URLs rather than having branch deployments replace one shared Pages site.
+- **Options considered:** Deploy a selected branch to one shared Pages URL or provide isolated preview URLs; compared independent review of different work and whether one branch can overwrite another's preview.
+- **Decision & justification:** Separate previews — "удобно будет проверять разные работы".
+- **Concepts explained:** A repository's GitHub Pages deployment publishes one site; separate branch URLs require a hosting/repository arrangement that isolates each preview.
+- **TODO:** Resolved by confirming branches in this repository and choosing Netlify branch previews.
+
+## 2026-12-01 — Branch preview hosting model
+
+- **Did:** Chose per-branch previews for projects kept as branches in this repository.
+- **Options considered:** Separate GitHub Pages sites per repository, Netlify/Vercel branch previews, or one Pages site with coordinated branch subpaths; compared current repository layout, simultaneous independent URLs, external service configuration, and workflow complexity.
+- **Decision & justification:** Use Netlify or Vercel branch previews — "На выбор повлияли размещение версий в ветках одного репозитория, потребность в одновременно доступных независимых preview-URL и готовность подключить внешний сервис ради готовой поддержки превью без сложной ручной сборки подпутей на одном Pages-сайте."
+- **Concepts explained:** A branch-preview service can provide a distinct URL per branch instead of replacing one shared Pages artifact.
+- **TODO:** Resolved by choosing Netlify with deployments performed by GitHub Actions.
+
+## 2026-12-01 — Netlify preview provider
+
+- **Did:** Selected Netlify as the branch-preview host, with GitHub Actions handling deployments.
+- **Options considered:** Netlify vs Vercel; compared stable branch aliases, required Actions credentials/project identifiers, and plan availability. Reading: Netlify Actions and Vercel's GitHub Actions guide.
+- **Decision & justification:** Netlify — "На выбор повлияли простое управление стабильным branch-preview URL через явный `alias` из GitHub Actions, минимальный набор секретов для настройки (`NETLIFY_AUTH_TOKEN` и `NETLIFY_SITE_ID`) и доступность бесплатного тарифа для публикации независимых веток."
+- **Concepts explained:** Provider credentials should be stored in GitHub Secrets, not in source files or chat.
+- **TODO:** Add `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` as GitHub repository secrets after creating/linking the Netlify site.
+
+## 2026-12-01 — Preview branch filters
+
+- **Did:** Chose targeted push filters for preview deployments.
+- **Options considered:** Deploy previews from every non-main branch, only selected patterns, or manual dispatch; compared complete coverage of work branches with avoiding CI runs on unrelated branches. Reading: GitHub Actions workflow syntax for `push` branch filters and patterns.
+- **Decision & justification:** Use selected patterns, `feature/**` and `routing*` — "На выбор повлияли баланс между автоматическим получением preview-ссылок для активных рабочих веток по шаблонам и экономией ресурсов CI за счёт отсечения лишних сборок в служебных ветках."
+- **Concepts explained:** GitHub Actions branch filters determine which pushes start a workflow; the branch name can be normalized to a stable Netlify alias.
+- **TODO:** None; push filters and the branch-specific preview job are configured.
+
+## 2026-12-01 — Pinned Netlify CLI
+
+- **Did:** Chose to install Netlify CLI as a version-controlled project devDependency for GitHub Actions.
+- **Options considered:** Use `netlify/actions/cli@master` without changing the manifest, or add `netlify-cli` as a devDependency and lock its version with pnpm; compared reproducibility, dependency footprint, and update maintenance. Reading: Netlify Actions CLI README and Netlify CLI README.
+- **Decision & justification:** Pin `netlify-cli` through the project manifest and lockfile — "На выбор повлияли воспроизводимость и жёсткий контроль версии инструмента деплоя через pnpm-lock.yaml, а также удобство планового обслуживания зависимости в едином контуре проекта вместо зависимости от подвижного внешнего экшена @master."
+- **Concepts explained:** The Netlify CLI defaults to a draft deployment unless `--prod` is specified; credentials will be provided only to the deploy step from GitHub Secrets.
+- **TODO:** None; CLI dependency and preview deployment command are configured.
+
+## 2026-12-01 — Netlify SPA fallback
+
+- **Did:** Chose the Netlify configuration format for client-side route fallback.
+- **Options considered:** Add a `public/_redirects` file or put the rewrite in `netlify.toml`; compared centralizing Netlify configuration and extending it later with headers/context settings. Reading: Netlify redirects documentation and Vite public directory documentation.
+- **Decision & justification:** Use `netlify.toml` — "На выбор повлияли хранение всей конфигурации Netlify в одном явном файле в корне репозитория (`netlify.toml`) отдельно от статических ассетов в `public/`, а также удобство её дальнейшего расширения заголовками и контекстными настройками без переноса правил между разными файлами."
+- **Concepts explained:** A Netlify 200 rewrite serves the SPA shell for paths that do not match a static file, allowing React Router to resolve deep links.
+- **TODO:** None; SPA fallback rewrite is configured in `netlify.toml`.
+
+## 2026-12-02 — Dependency install-script approvals
+
+- **Did:** Chose the package install scripts to allow for local and CI installs after pnpm blocked unapproved builds.
+- **Options considered:** Allow scripts for `esbuild`, `netlify-cli`, `sharp`, and `unix-dgram` individually; compared build/deploy needs with the amount of install-time code execution. `esbuild` prepares a binary used by Vite/Vitest; `netlify-cli` postinstall generates shell completion and prints a welcome message; `sharp` and `unix-dgram` run native dependency setup.
+- **Decision & justification:** Allow only `esbuild` — "еобходимость разрешить lifecycle-скрипты только для действительно нужного инструмента сборки (esbuild), минимизация лишнего исполняемого кода при установке (особенно нативных/node-gyp зависимостей) и одинаковое, предсказуемое поведение установки локально и в GitHub Actions".
+- **Concepts explained:** pnpm's build approval allowlist is project configuration and applies during CI installs as well as local installs.
+- **TODO:** The user updated `pnpm-workspace.yaml` with the selected values. The approved esbuild scripts ran, but pnpm could not rewrite `node_modules/.modules.yaml` because of local filesystem permissions; verify a clean install after that metadata permission is resolved.
+
+## 2026-12-02 — Netlify branch preview workflow
+
+- **Did:** Replaced the shared Pages deploy with Netlify draft previews for matching branches, added deterministic per-branch aliases and the SPA rewrite, removed the obsolete Pages-only router basename, and configured the install-script allowlist to approve only `esbuild`.
+- **Options considered:** Publish branches matching `feature/**` and `routing*`; use an explicit alias so each branch has a stable, isolated draft URL; use `netlify.toml` for the SPA rewrite. Install scripts were separately evaluated, and only the `esbuild` script was approved.
+- **Decision & justification:** "На выбор повлияли баланс между автоматическим получением preview-ссылок для активных рабочих веток по шаблонам и экономией ресурсов CI за счёт отсечения лишних сборок в служебных ветках"; install approval: "еобходимость разрешить lifecycle-скрипты только для действительно нужного инструмента сборки (esbuild), минимизация лишнего исполняемого кода при установке (особенно нативных/node-gyp зависимостей) и одинаковое, предсказуемое поведение установки локально и в GitHub Actions".
+- **Concepts explained:** Deploy previews are drafts rather than production deploys; the stable alias is derived from a normalized branch name plus a short hash; the SPA rewrite routes deep links to `index.html`; Netlify secrets are read only by the deploy step.
+- **TODO:** Resolve local pnpm metadata file permissions, create/link the Netlify site, add `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` repository secrets, then run a preview deployment.
